@@ -1,178 +1,133 @@
-# Time Series Temperature Forecasting with ARIMA
+# Temperature Forecasting with ARIMA
 
-Time series forecasting project focused on temperature prediction using statistical modeling and ARIMA-based analysis.
+Time series analysis and forecasting of monthly mean air temperature in Australia (2010–2021), using stationarity testing, seasonal decomposition, ARIMA order selection, residual diagnostics and out-of-sample forecasting.
+
+Academic project developed for the *Series Temporales y Minería de Flujos de Datos* module of the Master's in Data Science and Computer Engineering (Universidad de Granada, 2024/25).
+
+> The analysis code is not published in this repository. The written report and the figures document the methodology and results.
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Data](#data)
+- [Methodology](#methodology)
+- [Results](#results)
+- [Repository structure](#repository-structure)
+- [Technologies](#technologies)
+- [Author](#author)
 
 ---
 
 ## Overview
 
-This project explores time series analysis and forecasting using monthly temperature data collected in Australia between 2010 and 2021.
+The goal is to model a monthly temperature series, check whether it is stationary, remove its seasonal component, select a suitable ARIMA model, and use it to forecast future values.
 
-The workflow includes statistical analysis of the temporal series, stationarity verification, seasonal decomposition, ARIMA parameter selection, model validation, and future temperature forecasting.
+Main steps:
 
-Main components of the project include:
-
-- Exploratory time series analysis
-- Stationarity testing using Dickey-Fuller
-- Trend and seasonality analysis
-- Seasonal decomposition
-- ARIMA parameter selection using ACF and PACF
-- Residual diagnostics
-- Future temperature forecasting
+1. Exploratory analysis of the raw temperature records
+2. Stationarity testing with the Augmented Dickey–Fuller (ADF) test
+3. Trend and seasonality analysis through additive seasonal decomposition
+4. Removal of seasonality (period = 12 months)
+5. ARIMA order selection using ACF/PACF and a grid search over AIC
+6. Training and validation on a held-out 12-month test set
+7. Forecast of June–December 2021 (seasonal component added back)
 
 ---
 
-## Dataset
+## Data
 
-The project uses monthly average temperature data from Australia covering the period between 2010 and 2021.
+- **Source:** hourly temperature records for Australia, obtained from Oikolab.
+- **Period:** 2010–2021.
+- **Size:** 100,057 records with 9 columns, no missing values.
+- **Preprocessing:** the hourly values of `Temperature (ºC)` are averaged per calendar month, giving a monthly series from January 2010 to June 2021 (138 observations).
 
-Dataset characteristics:
-
-- Monthly temporal resolution
-- Continuous temperature measurements
-- Seasonal behavior across years
-- Time-dependent statistical structure
-
-The dataset was used to:
-
-- Analyze stationarity properties
-- Study seasonality patterns
-- Train ARIMA forecasting models
-- Predict future temperature values
+The raw data is not redistributed in this repository, since it comes from a third-party service.
 
 ---
 
 ## Methodology
 
-The workflow included the following stages:
+### Stationarity
 
-1. Exploratory data analysis
-2. Stationarity testing using Dickey-Fuller
-3. Trend and seasonality analysis
-4. Seasonal decomposition
-5. ARIMA parameter selection using ACF and PACF
-6. Model training and validation
-7. Future forecasting
+- The raw monthly series is non-stationary according to the ADF test (p-value ≈ 0.13).
+- First differencing (d = 1) makes the ADF p-value very small (≈ 2.9 × 10⁻¹⁶), but the ACF of the raw series shows that the seasonal structure is what drives the autocorrelation.
+- Removing the seasonal component (period 12) also yields a stationary series (p-value ≈ 3.4 × 10⁻¹⁴) without differencing, so the final model uses **d = 0**.
 
-### Time Series Analysis
+### Trend and seasonality
 
-The analysis pipeline included:
+- An additive decomposition (period = 12) shows strong yearly seasonality and no significant long-term trend; the trend component varies within roughly 1.5 °C.
 
-- Distribution visualization
-- Temporal evolution analysis
-- Seasonal adjustment
-- Residual analysis
-- Forecast evaluation
+### Model selection
+
+- ACF and PACF of the deseasonalized series suggest **p = 3** and **q = 2**.
+- A grid search over p, q ∈ {0, 1, 2, 3} is run, fitting an ARIMA(p, 0, q) to the training split and ranking candidates by AIC.
+- Each candidate is also scored by mean squared error on the 12-month test set.
+
+### Validation
+
+- The last 12 observations (June 2020 – May 2021) form the test set.
+- Residuals of the selected model are inspected with a standardized residual plot, a histogram with a density estimate, a Q–Q plot and a correlogram.
+
+### Forecast
+
+- The selected model forecasts the deseasonalized series for June–December 2021 (7 steps).
+- The seasonal profile estimated from the full series is added back to produce the final forecast.
 
 ---
 
-## Model Architecture
+## Results
 
-The forecasting approach is based on:
+**Selected model: ARIMA(3, 0, 2)** applied to the deseasonalized monthly series.
 
-- ARIMA statistical modeling
-- Seasonal decomposition techniques
-- Autocorrelation analysis
+- Validation MSE on the test set, in the original temperature scale: **≈ 0.83 °C²**.
+- Residuals are approximately centred at zero and close to normal; the correlogram shows no significant autocorrelation apart from a small residual correlation at the first lag.
 
-The final selected model was:
+### Figures
 
-- ARIMA(3,0,2)
+| Figure | Description |
+|---|---|
+| `images/original_time_series.png` | Hourly temperature series, 2010–2021 |
+| `images/seasonal_decomposition.png` | Observed, trend, seasonal and residual components of the monthly series |
+| `images/acf_pacf_analysis.png` | ACF and PACF used to choose the autoregressive and moving-average orders |
+| `images/residual_diagnostics.png` | Residual diagnostics for the selected ARIMA(3, 0, 2) model |
+| `images/forecast_results.png` | Training fit and test-set predictions on the deseasonalized series |
 
-The model was evaluated using residual diagnostics and forecasting performance on unseen temporal data.
+---
+
+## Main findings
+
+- The temperature series shows strong yearly seasonality with a period of 12 months.
+- No significant long-term trend is detected.
+- Removing seasonality is sufficient to achieve stationarity; differencing is not required.
+- ARIMA(3, 0, 2) gives the best AIC among the evaluated models.
+- Forecasts follow the seasonal pattern observed in previous years, although the model tends to be less accurate at the extremes of the temperature range and in transition months.
+
+---
+
+## Repository structure
+
+```text
+.
+├── README.md    Project overview (this file)
+├── images/      Figures generated by the analysis
+└── report/      Full project report (in Spanish)
+```
 
 ---
 
 ## Technologies
 
 - Python
-- Pandas
-- NumPy
+- pandas, NumPy
 - Matplotlib
-- Statsmodels
-- Scikit-learn
-- Google Colab
-- Jupyter Notebook
-
----
-
-## Evaluation Metrics
-
-The model evaluation included:
-
-- Residual analysis
-- Autocorrelation analysis
-- Forecast comparison
-- Statistical stationarity verification
-
-The analysis also focused on understanding how seasonality affects the stationarity and predictability of the temporal series.
-
----
-
-## Results
-
-### Original Time Series
-
-![Original Time Series](images/original_time_series.png)
-
----
-
-### Seasonal Decomposition
-
-![Seasonal Decomposition](images/seasonal_decomposition.png)
-
----
-
-### ACF and PACF Analysis
-
-![ACF PACF Analysis](images/acf_pacf_analysis.png)
-
----
-
-### Residual Diagnostics
-
-![Residual Diagnostics](images/residual_diagnostics.png)
-
----
-
-### Forecasting Results
-
-![Forecasting Results](images/forecast_results.png)
-
----
-
-## Main Findings
-
-- The temperature series showed strong yearly seasonality.
-- No significant long-term trend was detected.
-- Removing seasonality was sufficient to achieve stationarity.
-- ARIMA(3,0,2) provided the best overall performance among the evaluated models.
-- Forecasted temperature values followed realistic seasonal behavior consistent with previous years.
-
----
-
-## Repository Structure
-
-```text
-scripts/      -> analysis and forecasting scripts
-images/         -> figures and visual results
-report/         -> project report
-```
-
----
-
-## Future Improvements
-
-Possible extensions of this project include:
-
-- Comparison with SARIMA and Prophet models
-- Deep learning forecasting approaches using LSTM networks
-- Hyperparameter optimization
-- Multivariate time series forecasting
-- Real-time weather forecasting pipelines
+- SciPy, scikit-learn
+- statsmodels (ARIMA, ADF test, seasonal decomposition)
 
 ---
 
 ## Author
 
-Ana Fuentes Rodríguez.   
+**Ana Fuentes Rodríguez**
 BSc in Physics | MSc in Data Science and Computer Engineering

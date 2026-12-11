@@ -216,3 +216,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local data files (third-party data, not redistributed)
+oikolab.csv
+data/
+*.csv
